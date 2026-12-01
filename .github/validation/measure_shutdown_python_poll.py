@@ -33,6 +33,9 @@ class EmptyNativeRing:
     def recv_requests_with_drain_state(self, limit):
         return [], DRAIN_DRAINING if poll_api == "state-bits" else self.idle
 
+    def recv_requests_with_idle_report(self, limit):
+        return [], self.idle
+
     def report_scheduler_idle(self, value):
         counts["report_scheduler_idle"] += 1
         self.idle = value
