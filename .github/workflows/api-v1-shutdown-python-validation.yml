@@ -1,0 +1,124 @@
+name: Native Shutdown Python review validation
+
+on:
+  push:
+    branches:
+      - ci/api-v1-shutdown-python-20261201
+
+permissions:
+  contents: read
+
+jobs:
+  validate-python-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: ${{ github.workspace }}/python
+      SGLANG_UNIFIED_RADIX_TREE_CORE_BACKEND: python
+      SGLANG_IS_IN_CI: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONNOUSERSITE: "1"
+      HF_HUB_OFFLINE: "1"
+      HF_DATASETS_OFFLINE: "1"
+    steps:
+      - name: Checkout CI workflow commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Stage dependency lock
+        run: |
+          set -euo pipefail
+          cp .github/requirements/api-v1-cancellation-cpu-20261113.txt \
+            "${RUNNER_TEMP}/api-v1-cancellation-cpu-20261113.txt"
+
+      - name: Checkout fixed source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: andrewzyxing/sglang
+          ref: 4a026707ecd4aebdedaf2a5f347ba3511b92fa6b
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install hashed CPU dependencies
+        run: |
+          set -euo pipefail
+          python -m pip install --require-hashes \
+            -r "${RUNNER_TEMP}/api-v1-cancellation-cpu-20261113.txt"
+          python -m pip check
+
+      - name: Run launcher and Mooncake Python tests
+        run: |
+          set -euo pipefail
+          set +e
+          python -m pytest -ra --strict-markers \
+            --junitxml="${RUNNER_TEMP}/retirement.xml" \
+            test/registered/unit/entrypoints/test_rust_server_shutdown.py \
+            test/registered/unit/disaggregation/test_mooncake_deferred_kv_release.py \
+            test/registered/unit/disaggregation/test_prefill_complete_integration.py
+          pytest_rc=$?
+          set -e
+          python - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+
+          path = os.path.join(os.environ["RUNNER_TEMP"], "retirement.xml")
+          if not os.path.isfile(path):
+              print(f"::error::Missing junit report: {path}", file=sys.stderr)
+              sys.exit(1)
+
+          root = ET.parse(path).getroot()
+          suites = (
+              [root]
+              if root.tag == "testsuite"
+              else list(root.findall("testsuite"))
+          )
+          if not suites:
+              print("::error::No testsuite elements in junit report", file=sys.stderr)
+              sys.exit(1)
+
+          tests = failures = errors = skipped = 0
+          for suite in suites:
+              tests += int(suite.attrib.get("tests", 0))
+              failures += int(suite.attrib.get("failures", 0))
+              errors += int(suite.attrib.get("errors", 0))
+              skipped += int(suite.attrib.get("skipped", 0))
+
+          print(
+              f"junit counts: tests={tests} failures={failures} "
+              f"errors={errors} skipped={skipped}"
+          )
+
+          for case in root.iter("testcase"):
+              bad = list(case.findall("failure")) + list(case.findall("error"))
+              if not bad:
+                  continue
+              name = f"{case.get('classname')}::{case.get('name')}"
+              print(f"::error::Failed test {name}")
+              for node in bad:
+                  msg = node.get("message") or ""
+                  if msg:
+                      print(msg)
+                  if node.text:
+                      print(node.text)
+
+          if tests - skipped <= 0:
+              print("::error::junit reported no executed tests", file=sys.stderr)
+              sys.exit(1)
+          if failures or errors:
+              print(
+                  f"::error::junit failures={failures} errors={errors}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          PY
+          if [[ "$pytest_rc" -ne 0 ]]; then
+            echo "::error::pytest exited with status ${pytest_rc} despite clean junit"
+            exit "$pytest_rc"
+          fi
