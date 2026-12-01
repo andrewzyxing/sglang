@@ -1,5 +1,5 @@
 # Independent CPU validation of fixed public source
-# a2f863299c57b32e7a06294f12a4201cee725d32 on andrewzyxing/sglang.
+# 8272df3b3f52edc9fc512f3fb073b822e8def80c on andrewzyxing/sglang.
 # Not part of PR #50042 / feat/api-v1-cancellation-completion.
 name: API v1 cancellation validation
 
@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: andrewzyxing/sglang
-          ref: a2f863299c57b32e7a06294f12a4201cee725d32
+          ref: 8272df3b3f52edc9fc512f3fb073b822e8def80c
           persist-credentials: false
 
       - name: Set up Python
@@ -45,6 +45,14 @@ jobs:
           workspaces: rust
           save-if: false
 
+      - name: Run regressions added for this review
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          for target in grpc::service::tests::abort_ handlers::retirement::tests; do
+            cargo test --locked -p sglang-server --lib "$target" | tee "$RUNNER_TEMP/review-regression.log"
+            grep -Eq 'test result: ok\. [1-9][0-9]* passed' "$RUNNER_TEMP/review-regression.log"
+          done
       - name: Verify workspace formatting
         working-directory: rust
         run: |
@@ -151,7 +159,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: andrewzyxing/sglang
-          ref: a2f863299c57b32e7a06294f12a4201cee725d32
+          ref: 8272df3b3f52edc9fc512f3fb073b822e8def80c
           persist-credentials: false
 
       - name: Set up Python
