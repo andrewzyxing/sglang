@@ -1,5 +1,5 @@
 # Independent CPU validation of fixed public source
-# 590a9c1695210dfd027400fc02537d631ba085c4 on andrewzyxing/sglang.
+# 6e3ddbee93e3d893b45277bd9e2496e95213d943 on andrewzyxing/sglang.
 # Not part of PR #50042 / feat/api-v1-cancellation-completion.
 name: API v1 cancellation validation
 
@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: andrewzyxing/sglang
-          ref: 590a9c1695210dfd027400fc02537d631ba085c4
+          ref: 6e3ddbee93e3d893b45277bd9e2496e95213d943
           persist-credentials: false
 
       - name: Set up Python
@@ -146,7 +146,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: andrewzyxing/sglang
-          ref: 590a9c1695210dfd027400fc02537d631ba085c4
+          ref: 6e3ddbee93e3d893b45277bd9e2496e95213d943
           persist-credentials: false
 
       - name: Set up Python
