@@ -1,5 +1,5 @@
 # Independent CPU validation of fixed public source
-# 67798c8028394c8a927d387eabd4ba46103f9b7c on andrewzyxing/sglang.
+# b60d294687c967c48c3c22e3290fa0791f72603e on andrewzyxing/sglang.
 # Not part of PR #50042 / feat/api-v1-cancellation-completion.
 name: API v1 cancellation validation
 
@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: andrewzyxing/sglang
-          ref: 67798c8028394c8a927d387eabd4ba46103f9b7c
+          ref: b60d294687c967c48c3c22e3290fa0791f72603e
           persist-credentials: false
 
       - name: Set up Python
@@ -45,6 +45,11 @@ jobs:
           workspaces: rust
           save-if: false
 
+      - name: Verify workspace formatting
+        working-directory: rust
+        run: |
+          rustup component add rustfmt
+          cargo fmt --all --check
       - name: cargo gen-api (generated bindings are up to date)
         run: |
           env -u PROTOC cargo gen-api --locked
@@ -146,7 +151,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: andrewzyxing/sglang
-          ref: 67798c8028394c8a927d387eabd4ba46103f9b7c
+          ref: b60d294687c967c48c3c22e3290fa0791f72603e
           persist-credentials: false
 
       - name: Set up Python
