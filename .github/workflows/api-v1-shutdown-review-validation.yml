@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: andrewzyxing/sglang
-          ref: 4a026707ecd4aebdedaf2a5f347ba3511b92fa6b
+          ref: e750815613de040f4fdc44db94848d8868d9867b
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -34,7 +34,13 @@ jobs:
         working-directory: rust
         run: |
           set -euo pipefail
-          for target in api_server::core::drain::tests api_server::grpc::service::tests pd_orphan_ring_work_needs_a_fresh_idle_after_scheduler_handoff; do
+          for target in api_server::handlers::shutdown rpc_queues_started_and_clean_terminal_before_reporting_complete api_server::core::drain::tests api_server::grpc::service::tests pd_orphan_ring_work_needs_a_fresh_idle_after_scheduler_handoff; do
             cargo test --locked -p sglang-server --lib "$target" | tee "$RUNNER_TEMP/shutdown-tests.log"
             grep -Eq 'test result: ok\. [1-9][0-9]* passed;' "$RUNNER_TEMP/shutdown-tests.log"
           done
+      - name: Check Rust extension and generated protocol
+        working-directory: rust
+        run: |
+          cargo check --locked -p sglang-server --lib
+          env -u PROTOC cargo gen-api --locked
+          git diff --exit-code -- sglang-api-types sglang-runtime-v1-types ../python/sglang/api/v1
