@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: andrewzyxing/sglang
-          ref: 0d373dedfd1a8fbd0f1ee86c8d691debad5fd524
+          ref: 43c544929fa42dbe56be3061fddfa4f555ee5444
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
