@@ -1,0 +1,49 @@
+name: Native Shutdown guard cost and processor parity
+
+on:
+  push:
+    branches: [ci/native-shutdown-r8-guard-parity-20261202]
+
+permissions:
+  contents: read
+
+jobs:
+  guard-cost:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Measure the optimized steady-state guard path
+        run: |
+          git cat-file -p HEAD | grep '^parent '
+          rustc --version
+          lscpu | grep -E '^CPU\(s\):|^Model name:'
+          cargo run --release --manifest-path .github/validation/native-shutdown-guard/Cargo.toml
+  processor-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CARGO_BUILD_JOBS: '3'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 43c544929fa42dbe56be3061fddfa4f555ee5444
+          persist-credentials: false
+      - name: Install protoc and Rust
+        run: bash scripts/ci/utils/install_rust_protoc.sh
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          shared-key: rust-workspace
+          save-if: false
+      - name: Load pinned DeepSeek model fixtures
+        working-directory: rust
+        run: sglang-processor/tests/scripts/cache_deepseek_files.sh
+      - name: Run the original parity regression
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          cargo test --locked -p sglang-processor --test parity fixtures_match_sglang -- --exact | tee "$RUNNER_TEMP/parity.log"
+          grep -F '1 passed; 0 failed' "$RUNNER_TEMP/parity.log"

@@ -1,0 +1,15 @@
+[package]
+name = "native-shutdown-guard-cost"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "native-shutdown-guard-cost"
+path = "main.rs"
+
+[workspace]
+
+[dependencies]
+tokio = { version = "=1.53.1", features = ["macros", "sync", "time"] }
+tracing = "=0.1.44"
