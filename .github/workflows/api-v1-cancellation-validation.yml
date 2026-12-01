@@ -1,5 +1,5 @@
 # Independent CPU validation of fixed public source
-# d932849fbe96971f70d7698fbb6dab6a4fb352f4 on andrewzyxing/sglang.
+# 407b7cd9974c3af7f9a1e2a24bd09fccd9714bf9 on andrewzyxing/sglang.
 # Not part of PR #50042 / feat/api-v1-cancellation-completion.
 name: API v1 cancellation validation
 
@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: andrewzyxing/sglang
-          ref: d932849fbe96971f70d7698fbb6dab6a4fb352f4
+          ref: 407b7cd9974c3af7f9a1e2a24bd09fccd9714bf9
           persist-credentials: false
 
       - name: Set up Python
@@ -58,6 +58,9 @@ jobs:
 
       - name: Check router api-types lockfile
         run: cargo metadata --locked --manifest-path ../sgl-router/Cargo.toml --no-deps --format-version 1 > /dev/null
+
+      - name: Compile the router against the new public AbortRequest
+        run: cargo check --manifest-path ../sgl-router/Cargo.toml --locked
 
       - name: cargo test (sglang-api-types)
         run: cargo test --locked -p sglang-api-types
@@ -143,7 +146,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: andrewzyxing/sglang
-          ref: d932849fbe96971f70d7698fbb6dab6a4fb352f4
+          ref: 407b7cd9974c3af7f9a1e2a24bd09fccd9714bf9
           persist-credentials: false
 
       - name: Set up Python
