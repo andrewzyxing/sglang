@@ -1,0 +1,39 @@
+name: Populated local media on Linux
+on:
+  push:
+    branches: [ci/api-v1-mmap-host-20261201]
+permissions:
+  contents: read
+jobs:
+  host-ingress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: cp .github/validation/mmap-host-bench.rs "$RUNNER_TEMP/test.rs"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 8143aeeb17c138d64d486ca26e651e436800ed7d
+          persist-credentials: false
+      - run: bash scripts/ci/utils/install_rust_protoc.sh
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          save-if: false
+      - working-directory: rust
+        run: |
+          set -euo pipefail
+          p=sglang-server/src/api_server/core/prefetch/mapped_file.rs
+          python - "$p" <<'PYTHON'
+          import os, sys
+          from pathlib import Path
+          p=Path(sys.argv[1]); s=p.read_text().rstrip()
+          assert s.endswith('}')
+          p.write_text(s[:-1]+(Path(os.environ['RUNNER_TEMP'])/'test.rs').read_text()+'}\n')
+          PYTHON
+          echo "::notice::Kernel $(uname -r)"
+          cargo test --locked -p sglang-server --lib measure_populated_local_media_ingress -- --nocapture 2>&1 | tee "$RUNNER_TEMP/host.log" || { tail -28 "$RUNNER_TEMP/host.log" | sed 's/^/::error::/'; exit 1; }
+          test "$(grep -c '^INGRESS_RESULT' "$RUNNER_TEMP/host.log")" = 4
+          grep '^INGRESS_RESULT' "$RUNNER_TEMP/host.log" | sed 's/^/::notice::/'
