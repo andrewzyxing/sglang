@@ -17,7 +17,9 @@ jobs:
         with:
           ref: 8143aeeb17c138d64d486ca26e651e436800ed7d
           persist-credentials: false
-      - run: bash scripts/ci/utils/install_rust_protoc.sh
+      - run: |
+          command -v protoc || { sudo apt-get update -qq && sudo apt-get install -y protobuf-compiler; }
+          protoc --version
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
