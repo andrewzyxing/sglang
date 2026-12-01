@@ -1,0 +1,79 @@
+name: Native API review regressions
+on:
+  push:
+    branches: [ci/api-v1-open-review-20261201]
+permissions:
+  contents: read
+jobs:
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - feature: encoder
+            revision: e871f3f046a58d5ac0799a8299cb017d05409414
+            tests: test/registered/unit/disaggregation/test_encode_server.py::TestEncodeRequestInputEdges
+          - feature: embedding
+            revision: b0c62ff43ca55e0f3f61568b6c5978204d77e656
+            tests: test/registered/unit/disaggregation/test_media_metadata.py
+          - feature: single-rank
+            revision: 94523954eb4b783d280056ff0f405a791e7df760
+            tests: test/registered/unit/disaggregation/test_deferred_decode_kv_release.py test/registered/unit/managers/test_scheduler_cancellation_retirement.py
+          - feature: multi-rank
+            revision: bcb751238fbd231ce914095bfc0e20081a01aba0
+            tests: test/registered/unit/disaggregation/test_deferred_decode_kv_release.py test/registered/unit/managers/test_scheduler_cancellation_retirement.py
+    name: Python / ${{ matrix.feature }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: ${{ github.workspace }}/python
+      SGLANG_UNIFIED_RADIX_TREE_CORE_BACKEND: python
+      SGLANG_IS_IN_CI: '1'
+      HF_HUB_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: cp .github/requirements/api-v1-cancellation-cpu-20261113.txt "$RUNNER_TEMP/deps.txt"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r "$RUNNER_TEMP/deps.txt"
+      - run: python -m pytest -q -ra ${{ matrix.tests }}
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - feature: status
+            revision: bff9dc95396b3d02a1b3ec0924677c2e36b7504e
+            filters: api_server::grpc disabled_journal_preserves api_server::handlers::request_journal
+          - feature: rank
+            revision: 4ff7192c8777a78991b3bafd9843da201424632c
+            filters: api_server::grpc::loads
+    name: Rust / ${{ matrix.feature }}
+    env:
+      CARGO_BUILD_JOBS: '3'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
+      - run: bash scripts/ci/utils/install_rust_protoc.sh
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          save-if: false
+      - working-directory: rust
+        run: |
+          set -euo pipefail
+          for target in ${{ matrix.filters }}; do
+            cargo test --locked -p sglang-server --lib "$target" | tee "$RUNNER_TEMP/tests.log"
+            grep -Eq 'test result: ok\. [1-9][0-9]* passed' "$RUNNER_TEMP/tests.log"
+          done
