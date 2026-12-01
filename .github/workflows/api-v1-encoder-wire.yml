@@ -1,0 +1,63 @@
+name: Native encoder retry wire test
+on:
+  push:
+    branches: [ci/api-v1-encoder-wire-20261201]
+permissions:
+  contents: read
+jobs:
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - feature: encoder
+            revision: 7cc226a31424f90c5f8194b937e183feb0443ae4
+            tests: test/registered/unit/disaggregation/test_encode_server.py::TestEncodeRequestInputEdges
+    name: Python / ${{ matrix.feature }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: ${{ github.workspace }}/python
+      SGLANG_UNIFIED_RADIX_TREE_CORE_BACKEND: python
+      SGLANG_IS_IN_CI: '1'
+      HF_HUB_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: cp .github/requirements/api-v1-cancellation-cpu-20261113.txt "$RUNNER_TEMP/deps.txt"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r "$RUNNER_TEMP/deps.txt"
+      - if: matrix.feature == 'encoder'
+        run: python -m pip install grpcio==1.81.1 grpcio-tools==1.81.1 grpcio-health-checking==1.81.1 grpcio-reflection==1.81.1
+      - run: |
+          set -o pipefail
+          python -m pytest -q -ra ${{ matrix.tests }} 2>&1 | tee "$RUNNER_TEMP/results.txt" || {
+            tail -70 "$RUNNER_TEMP/results.txt" | sed 's/^/::error::/'
+            exit 1
+          }
+          tail -1 "$RUNNER_TEMP/results.txt" | sed 's/^/::notice::/'
+      - if: matrix.feature == 'encoder'
+        run: |
+          command -v protoc || { sudo apt-get update -qq && sudo apt-get install -y protobuf-compiler; }
+          protoc --version
+          cargo --version
+      - if: matrix.feature == 'encoder'
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          save-if: false
+      - if: matrix.feature == 'encoder'
+        run: |
+          set -euo pipefail
+          (cd rust && cargo build --locked -p sglang-server --lib) 2>&1 | tee "$RUNNER_TEMP/build.log" || { tail -20 "$RUNNER_TEMP/build.log" | sed 's/^/::error::/'; exit 1; }
+          cp rust/target/debug/libsglang_server.so python/sglang/srt/rust_extensions/_server.so
+          export SGLANG_RUST_BUILD_MODE=never
+          python -m pytest -q test/manual/disaggregation/test_native_encoder_grpc.py 2>&1 | tee "$RUNNER_TEMP/wire.txt" || { tail -30 "$RUNNER_TEMP/wire.txt" | sed 's/^/::error::/'; exit 1; }
+          tail -1 "$RUNNER_TEMP/wire.txt" | sed 's/^/::notice::/'
