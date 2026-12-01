@@ -1,0 +1,42 @@
+name: Native audio review validation
+
+on:
+  push:
+    branches:
+      - ci/api-v1-audio-review-20261201
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - name: Checkout fixed public audio source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: andrewzyxing/sglang
+          ref: e904d43303b8e03b0bab33ae435ce8fe7246028d
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install protoc and Rust
+        run: bash scripts/ci/utils/install_rust_protoc.sh
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          save-if: false
+      - name: Exercise the real processor inline and unfinished-body limits
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          cargo test --locked -p sglang-server --lib builtin_audio_budget_ | tee "$RUNNER_TEMP/audio-budgets.log"
+          grep -F 'builtin_audio_budget_caps_unfinished_stream_without_content_length ... ok' "$RUNNER_TEMP/audio-budgets.log"
+          grep -F 'builtin_audio_budget_rejects_inline_bytes_before_decode ... ok' "$RUNNER_TEMP/audio-budgets.log"
+      - name: Qwen3-ASR numerical parity
+        working-directory: rust
+        run: cargo test --locked -p sglang-processor --no-default-features --features mm --test qwen3_asr -- --nocapture
