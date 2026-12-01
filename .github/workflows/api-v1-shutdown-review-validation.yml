@@ -1,0 +1,40 @@
+name: Native Shutdown review validation
+
+on:
+  push:
+    branches:
+      - ci/api-v1-shutdown-review-20261201
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - name: Checkout fixed public Shutdown source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: andrewzyxing/sglang
+          ref: 4a026707ecd4aebdedaf2a5f347ba3511b92fa6b
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install protoc and Rust
+        run: bash scripts/ci/utils/install_rust_protoc.sh
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          save-if: false
+      - name: Exercise drain state, management RPCs and scheduler handoff
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          for target in api_server::core::drain::tests api_server::grpc::service::tests pd_orphan_ring_work_needs_a_fresh_idle_after_scheduler_handoff; do
+            cargo test --locked -p sglang-server --lib "$target" | tee "$RUNNER_TEMP/shutdown-tests.log"
+            grep -Eq 'test result: ok\. [1-9][0-9]* passed;' "$RUNNER_TEMP/shutdown-tests.log"
+          done
