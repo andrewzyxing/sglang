@@ -40,7 +40,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: andrewzyxing/sglang
-          ref: 8d4b9ff1ab75dbdaff506ac95f7d12aa6050c7ae
+          ref: 523a8df459f9a62b23db9e8aae53ba4ebf2abd1d
           persist-credentials: false
 
       - name: Set up Python
