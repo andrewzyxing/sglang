@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: andrewzyxing/sglang
-          ref: d9554fe3479d338a8d719a414f823ee8bab1c5e4
+          ref: 0d373dedfd1a8fbd0f1ee86c8d691debad5fd524
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -30,6 +30,14 @@ jobs:
         with:
           workspaces: rust
           save-if: false
+      - name: Run regressions added for this review
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          for target in pd_shutdown_launch_fields_stay_out_of_server_info; do
+            cargo test --locked -p sglang-server --lib "$target" | tee "$RUNNER_TEMP/review-regression.log"
+            grep -Eq 'test result: ok\. [1-9][0-9]* passed' "$RUNNER_TEMP/review-regression.log"
+          done
       - name: Verify workspace formatting
         working-directory: rust
         run: |
