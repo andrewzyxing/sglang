@@ -37,7 +37,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: andrewzyxing/sglang
-          ref: 4a026707ecd4aebdedaf2a5f347ba3511b92fa6b
+          ref: e750815613de040f4fdc44db94848d8868d9867b
           persist-credentials: false
 
       - name: Set up Python
@@ -58,6 +58,8 @@ jobs:
           set +e
           python -m pytest -ra --strict-markers \
             --junitxml="${RUNNER_TEMP}/retirement.xml" \
+            test/registered/e2e/rust_server/test_shutdown_launcher.py \
+            test/registered/unit/server_args/test_server_args.py::TestGrpcServerArgs \
             test/registered/unit/entrypoints/test_rust_server_shutdown.py \
             test/registered/unit/disaggregation/test_mooncake_deferred_kv_release.py \
             test/registered/unit/disaggregation/test_prefill_complete_integration.py
