@@ -1,0 +1,29 @@
+name: Native shutdown repository Ruff format
+on:
+  push:
+    branches: [ci/native-shutdown-ruff-format-20261202]
+permissions:
+  contents: read
+jobs:
+  format:
+    name: Ruff format on the PR commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 8d4b9ff1ab75dbdaff506ac95f7d12aa6050c7ae
+          persist-credentials: false
+      - name: Verify the PR checkout
+        run: |
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "8d4b9ff1ab75dbdaff506ac95f7d12aa6050c7ae"
+          git ls-files --error-unmatch python/sglang/srt/managers/scheduler.py
+      - name: Run repository Ruff format on all files
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/ruff-format-env"
+          source "$RUNNER_TEMP/ruff-format-env/bin/activate"
+          python -m pip install pre-commit
+          pre-commit --version
+          pre-commit run ruff-format --all-files --show-diff-on-failure
+          git diff --exit-code
