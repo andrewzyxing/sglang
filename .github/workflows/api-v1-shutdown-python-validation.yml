@@ -33,11 +33,14 @@ jobs:
           cp .github/requirements/api-v1-cancellation-cpu-20261113.txt \
             "${RUNNER_TEMP}/api-v1-cancellation-cpu-20261113.txt"
 
+      - name: Stage poll probe
+        run: cp .github/validation/measure_shutdown_python_poll.py "$RUNNER_TEMP/measure_shutdown_python_poll.py"
+
       - name: Checkout fixed source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: andrewzyxing/sglang
-          ref: d9554fe3479d338a8d719a414f823ee8bab1c5e4
+          ref: 0d373dedfd1a8fbd0f1ee86c8d691debad5fd524
           persist-credentials: false
 
       - name: Set up Python
@@ -123,3 +126,13 @@ jobs:
             echo "::error::pytest exited with status ${pytest_rc} despite clean junit"
             exit "$pytest_rc"
           fi
+      - name: Compare drain poll call counts
+        run: |
+          set -euo pipefail
+          candidate=$(git rev-parse HEAD)
+          python "$RUNNER_TEMP/measure_shutdown_python_poll.py" "$candidate" previous-idle
+          base=d9554fe3479d338a8d719a414f823ee8bab1c5e4
+          git fetch --no-tags --depth=1 https://github.com/andrewzyxing/sglang.git "$base"
+          git checkout -q --detach "$base"
+          python "$RUNNER_TEMP/measure_shutdown_python_poll.py" "$base" state-bits
+          git checkout -q --detach "$candidate"
