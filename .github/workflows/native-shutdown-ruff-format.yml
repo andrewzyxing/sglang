@@ -12,12 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 8d4b9ff1ab75dbdaff506ac95f7d12aa6050c7ae
+          ref: 523a8df459f9a62b23db9e8aae53ba4ebf2abd1d
           persist-credentials: false
       - name: Verify the PR checkout
         run: |
           git rev-parse HEAD
-          test "$(git rev-parse HEAD)" = "8d4b9ff1ab75dbdaff506ac95f7d12aa6050c7ae"
+          test "$(git rev-parse HEAD)" = "523a8df459f9a62b23db9e8aae53ba4ebf2abd1d"
           git ls-files --error-unmatch python/sglang/srt/managers/scheduler.py
       - name: Run repository Ruff format on all files
         run: |
