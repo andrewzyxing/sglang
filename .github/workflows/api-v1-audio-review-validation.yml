@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: andrewzyxing/sglang
-          ref: ec63e100e69d642b917e84ee9aa484e3f5dfd2e3
+          ref: 63d2dc5aaa4828acc063e1305ee26782fa3977b1
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -30,6 +30,11 @@ jobs:
         with:
           workspaces: rust
           save-if: false
+      - name: Verify workspace formatting
+        working-directory: rust
+        run: |
+          rustup component add rustfmt
+          cargo fmt --all --check
       - name: Exercise the real processor inline and unfinished-body limits
         working-directory: rust
         run: |
@@ -77,7 +82,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: andrewzyxing/sglang
-          ref: ec63e100e69d642b917e84ee9aa484e3f5dfd2e3
+          ref: 63d2dc5aaa4828acc063e1305ee26782fa3977b1
           persist-credentials: false
 
       - name: Set up Python
