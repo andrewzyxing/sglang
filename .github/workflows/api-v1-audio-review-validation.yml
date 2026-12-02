@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: andrewzyxing/sglang
-          ref: ad43b32e66a9444bf8a39864a85d8cc5699f051b
+          ref: edf9130ad21311bc6be33c3e8603580cecb5c944
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -44,7 +44,7 @@ jobs:
           grep -F 'builtin_audio_budget_rejects_inline_bytes_before_decode ... ok' "$RUNNER_TEMP/audio-budgets.log"
       - name: Qwen3-ASR numerical parity
         working-directory: rust
-        run: cargo test --locked -p sglang-processor --no-default-features --features mm --test qwen3_asr -- --nocapture
+        run: cargo test --locked -p sglang-processor --no-default-features --features mm --test qwen3_asr --test mm_parity -- --nocapture
       - name: Audio worker, media payload and admission tests
         working-directory: rust
         run: |
@@ -82,7 +82,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: andrewzyxing/sglang
-          ref: ad43b32e66a9444bf8a39864a85d8cc5699f051b
+          ref: edf9130ad21311bc6be33c3e8603580cecb5c944
           persist-credentials: false
 
       - name: Set up Python
