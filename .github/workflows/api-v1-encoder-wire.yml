@@ -1,4 +1,4 @@
-name: Native encoder retry wire test
+name: Native multimodal encoder wire test
 on:
   push:
     branches: [ci/api-v1-encoder-wire-20261201]
@@ -11,7 +11,7 @@ jobs:
       matrix:
         include:
           - feature: encoder
-            revision: 7cc226a31424f90c5f8194b937e183feb0443ae4
+            revision: ccc8a63c1759ed44280264af4d619e347590845e
             tests: test/registered/unit/disaggregation/test_encode_server.py::TestEncodeRequestInputEdges
     name: Python / ${{ matrix.feature }}
     runs-on: ubuntu-latest
@@ -56,6 +56,9 @@ jobs:
       - if: matrix.feature == 'encoder'
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "ccc8a63c1759ed44280264af4d619e347590845e"
+          (cd rust && cargo gen-api --locked && cargo test --locked -p sglang-api-types)
+          git diff --exit-code -- rust/sglang-api-types/src/generated python/sglang/api/v1/api_types.py
           (cd rust && cargo build --locked -p sglang-server --lib) 2>&1 | tee "$RUNNER_TEMP/build.log" || { tail -20 "$RUNNER_TEMP/build.log" | sed 's/^/::error::/'; exit 1; }
           cp rust/target/debug/libsglang_server.so python/sglang/srt/rust_extensions/_server.so
           export SGLANG_RUST_BUILD_MODE=never
